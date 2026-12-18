@@ -106,11 +106,7 @@ function onMentorMenuSelect(value: string | number): void {
 
       <div class="home-columns" :class="{ 'home-columns--split': isSplit }">
         <div class="home-modules home-modules--main">
-          <HomeSectionFrame
-            v-if="showEditorModules"
-            id="active-discussions"
-            title="Active discussions"
-          >
+          <HomeSectionFrame id="active-discussions" title="Active discussions">
             <template #actions>
               <HomeActiveDiscussionsActions
                 v-if="isVersionB"
