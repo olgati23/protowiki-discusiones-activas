@@ -54,7 +54,6 @@ const MODULE_PAGES: Record<string, ModulePage> = {
   'active-discussions': {
     title: 'Active discussions',
     body: HomeActiveDiscussions,
-    editorsOnly: true,
   },
 }
 
