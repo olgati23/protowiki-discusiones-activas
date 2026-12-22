@@ -54,11 +54,15 @@ const FOOTER_LINKS = [
 ]
 
 const prototypeVersions = computed<MenuRow[]>(() => {
-  return (['A', 'B'] as const).map((version) => ({
+  const isBottomDiscussionsPrototype = route.path === '/template-home-bottom-discussions'
+  const prototypePath = isBottomDiscussionsPrototype ? route.path : '/template-home'
+  const versions = isBottomDiscussionsPrototype ? ['A', 'B', 'C', 'D'] as const : ['A', 'B'] as const
+
+  return versions.map((version) => ({
     id: `template-home-version-${version}`,
     label: `Version ${version}`,
     to: {
-      path: '/template-home',
+      path: prototypePath,
       query: {
         ...preservedQueryFromLocationQuery(route.query),
         version,
@@ -70,12 +74,15 @@ const isVersionMenu = computed(
   () =>
     route.path === '/template-home' ||
     route.path.startsWith('/template-home/') ||
+    route.path === '/template-home-bottom-discussions' ||
     route.query.version === 'A' ||
     route.query.version === 'B' ||
     Boolean(slots['prototype-footer']),
 )
 const selectedPrototypeVersion = computed(() =>
-  route.query.version === 'B' ? 'Version B' : 'Version A',
+  route.query.version === 'B' || route.query.version === 'C' || route.query.version === 'D'
+    ? `Version ${route.query.version}`
+    : 'Version A',
 )
 
 async function openRandomArticle(): Promise<void> {
