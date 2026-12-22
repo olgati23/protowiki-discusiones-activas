@@ -226,7 +226,7 @@ onUnmounted(() => activeSectionObserver?.disconnect())
         @click="scrollToActiveDiscussions"
       >
         <CdxIcon :icon="cdxIconArrowDown" />
-        Discover a new module
+        New
       </CdxButton>
 
       <HomeActiveDiscussionsAboutDialog v-model:open="aboutDialogOpen" />
