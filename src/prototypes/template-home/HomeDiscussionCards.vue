@@ -77,6 +77,7 @@ const emit = defineEmits<{
           </a>
           <CdxButton
             class="home-discussion-cards__subscribe"
+            action="progressive"
             weight="quiet"
             :aria-label="
               subscribed?.has(card.key) ? 'Unsubscribe from discussion' : 'Subscribe to discussion'

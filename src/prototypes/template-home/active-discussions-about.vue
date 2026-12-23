@@ -25,7 +25,7 @@ const backTo = computed(() => ({
   path: route.query.returnTo === 'module' ? '/template-home/active-discussions' : '/template-home',
   query: {
     ...preservedQueryFromLocationQuery(route.query),
-    version: route.query.version === 'B' ? 'B' : 'A',
+    version: route.query.version === 'C' ? 'C' : route.query.version === 'B' ? 'B' : 'A',
   },
 }))
 </script>

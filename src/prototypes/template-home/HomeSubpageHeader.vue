@@ -32,7 +32,7 @@ function goBack(): void {
       path: HOME_PATH,
       query: {
         ...preservedQueryFromLocationQuery(route.query),
-        ...(route.query.version === 'A' || route.query.version === 'B'
+        ...(route.query.version === 'A' || route.query.version === 'B' || route.query.version === 'C'
           ? { version: route.query.version }
           : {}),
       },

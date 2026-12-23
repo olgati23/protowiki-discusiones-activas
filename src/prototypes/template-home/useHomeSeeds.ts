@@ -1,3 +1,4 @@
+import { useHomePersonalization } from './useHomePersonalization'
 import { computed } from 'vue'
 
 import { useConfig } from '@/composables/useConfig'
@@ -12,12 +13,14 @@ export function titleKey(title: string): string {
  * pages and watchlist, deduplicated, in that order. `personal`: there are any.
  */
 export function useHomeSeeds() {
+  const { isVersionA, homeInterests } = useHomePersonalization()
   const { currentUserPageLists } = useConfig()
 
   const seeds = computed(() => {
     const { readingList, editedPages, watchlist } = currentUserPageLists.value
     const seen = new Set<string>()
-    return [...readingList, ...editedPages, ...watchlist].filter((title) => {
+    const interests = isVersionA.value ? homeInterests.value : []
+    return [...interests, ...readingList, ...editedPages, ...watchlist].filter((title) => {
       const key = titleKey(title)
       if (!key || seen.has(key)) return false
       seen.add(key)

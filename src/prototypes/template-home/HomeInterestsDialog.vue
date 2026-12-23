@@ -10,6 +10,7 @@ import type { HomeArticleCard } from './HomeArticleCards.vue'
 import { loadDailyReads } from './loadDailyReads'
 
 const props = defineProps<{
+  title?: string
   open: boolean
   selectedInterests: string[]
 }>()
@@ -160,7 +161,7 @@ function cancel(): void {
   <CdxDialog
     :open="props.open"
     class="home-interests-dialog"
-    title="Select interests"
+    :title="props.title ?? 'Select interests'"
     use-close-button
     close-button-label="Close"
     stacked-actions

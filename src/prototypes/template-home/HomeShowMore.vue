@@ -33,7 +33,7 @@ const pageLocation = computed(() => ({
   path: `${HOME_PATH}/${props.module}`,
   query: {
     ...preservedQueryFromLocationQuery(route.query),
-    ...(route.query.version === 'A' || route.query.version === 'B'
+    ...(route.query.version === 'A' || route.query.version === 'B' || route.query.version === 'C'
       ? { version: route.query.version }
       : {}),
   },

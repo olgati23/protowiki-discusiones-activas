@@ -1,9 +1,15 @@
+<script lang="ts">
+// Share first-use feedback across module remounts until the page reloads.
+const shownSubscriptionToasts = new Set<boolean>()
+</script>
+
 <script setup lang="ts">
 /** Live noticeboard threads with subscriptions and focused filters. */
-import { computed, onMounted, ref, watch } from 'vue'
-import { CdxButton, CdxCheckbox, CdxDialog, CdxToggleButtonGroup } from '@wikimedia/codex'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { CdxButton, CdxCheckbox, CdxDialog, CdxToast, CdxToastContainer, CdxToggleButtonGroup } from '@wikimedia/codex'
 import { cdxIconBell } from '@wikimedia/codex-icons'
 
+import { useHomePersonalization } from './useHomePersonalization'
 import HomeDiscussionCards from './HomeDiscussionCards.vue'
 import HomeInterestsDialog from './HomeInterestsDialog.vue'
 import HomeShowMore from './HomeShowMore.vue'
@@ -64,8 +70,28 @@ const {
 const shown = ref(PAGE_SIZE)
 const view = ref('all')
 const subscriptions = ref(new Set<string>())
+const pendingRemovals = ref(new Map<string, number>())
+function clearPendingRemovals(): void {
+  pendingRemovals.value.forEach((timer) => window.clearTimeout(timer))
+  pendingRemovals.value.clear()
+}
+onUnmounted(clearPendingRemovals)
+watch(view, (next) => {
+  if (next === 'all') clearPendingRemovals()
+})
+
+const viewButtons = computed(() => {
+  const all = { value: 'all', label: 'All' }
+  if (!subscriptions.value.size && !pendingRemovals.value.size) return [all]
+  return [
+    all,
+    { value: 'subscribed', label: String(subscriptions.value.size), ariaLabel: `Subscribed discussions (${subscriptions.value.size})`, icon: cdxIconBell },
+  ]
+})
 const lastViewedComments = ref<Record<string, number>>({})
-const selectedInterests = ref<string[]>([])
+const { isVersionA, homeInterests } = useHomePersonalization()
+const discussionInterests = ref<string[]>([])
+const selectedInterests = computed(() => isVersionA.value ? homeInterests.value : discussionInterests.value)
 const selectedDiscussionTypes = ref<string[]>([])
 const draftDiscussionTypes = ref<string[]>([])
 const interestDialogOpen = ref(false)
@@ -87,11 +113,11 @@ if (typeof window !== 'undefined') {
     subscriptions.value = new Set()
   }
   try {
-    selectedInterests.value = JSON.parse(
+    discussionInterests.value = JSON.parse(
       localStorage.getItem('active-discussion-interests') || '[]',
     )
   } catch {
-    selectedInterests.value = []
+    discussionInterests.value = []
   }
   try {
     const stored = JSON.parse(localStorage.getItem(LAST_VIEWED_COMMENTS_KEY) || '{}') as unknown
@@ -115,7 +141,7 @@ watch(
   { deep: true },
 )
 watch(
-  selectedInterests,
+  discussionInterests,
   (value) => {
     localStorage.setItem('active-discussion-interests', JSON.stringify(value))
   },
@@ -125,11 +151,34 @@ watch(lastViewedComments, (value) => {
   localStorage.setItem(LAST_VIEWED_COMMENTS_KEY, JSON.stringify(value))
 })
 
+const subscriptionToast = ref<boolean | null>(null)
+
 function toggleSubscription(key: string): void {
   const updated = new Set(subscriptions.value)
-  if (updated.has(key)) updated.delete(key)
-  else updated.add(key)
+  if (updated.has(key)) {
+    updated.delete(key)
+    if (view.value === 'subscribed') {
+      // Update the bell immediately but keep the card in place briefly.
+      const timer = window.setTimeout(() => {
+        pendingRemovals.value.delete(key)
+        if (!subscriptions.value.size && !pendingRemovals.value.size) view.value = 'all'
+      }, 1500)
+      pendingRemovals.value.set(key, timer)
+    }
+  } else {
+    window.clearTimeout(pendingRemovals.value.get(key))
+    pendingRemovals.value.delete(key)
+    updated.add(key)
+  }
   subscriptions.value = updated
+
+  const subscribed = updated.has(key)
+  if (shownSubscriptionToasts.has(subscribed)) {
+    subscriptionToast.value = null
+    return
+  }
+  shownSubscriptionToasts.add(subscribed)
+  subscriptionToast.value = subscribed
 }
 
 const filtered = computed(() => {
@@ -146,7 +195,9 @@ const filtered = computed(() => {
   if (selectedDiscussionTypes.value.length) {
     items = items.filter((card) => selectedDiscussionTypes.value.includes(card.discussionType))
   }
-  if (view.value === 'subscribed') items = items.filter((card) => subscriptions.value.has(card.key))
+  if (view.value === 'subscribed') {
+    items = items.filter((card) => subscriptions.value.has(card.key) || pendingRemovals.value.has(card.key))
+  }
   return items
 })
 const newCommentKeys = computed(
@@ -207,18 +258,28 @@ function topicsForInterest(title: string): string[] {
 
 <template>
   <div ref="root" class="home-active-discussions">
+    <CdxToastContainer />
+    <CdxToast
+      v-if="subscriptionToast !== null"
+      :key="String(subscriptionToast)"
+      type="success"
+      auto-dismiss
+      @user-dismissed="subscriptionToast = null"
+      @auto-dismissed="subscriptionToast = null"
+    >
+      <template v-if="subscriptionToast">
+        <strong>You have subscribed!</strong><br />
+        You will receive notifications about new comments in this topic.
+      </template>
+      <template v-else>
+        <strong>You have unsubscribed.</strong><br />
+        You will no longer receive notifications about new comments in this topic.
+      </template>
+    </CdxToast>
     <div class="home-active-discussions__controls">
       <CdxToggleButtonGroup
         v-model="view"
-        :buttons="[
-          { value: 'all', label: 'All' },
-          {
-            value: 'subscribed',
-            label: null,
-            ariaLabel: 'Subscribed discussions',
-            icon: cdxIconBell,
-          },
-        ]"
+        :buttons="viewButtons"
       />
     </div>
 
@@ -259,7 +320,7 @@ function topicsForInterest(title: string): string[] {
       :open="interestDialogOpen"
       :selected-interests="selectedInterests"
       @update:open="interestDialogOpen = $event"
-      @update:selected-interests="selectedInterests = $event"
+      @update:selected-interests="discussionInterests = $event"
     />
 
     <CdxDialog

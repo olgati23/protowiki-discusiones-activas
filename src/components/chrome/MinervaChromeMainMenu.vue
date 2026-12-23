@@ -56,7 +56,7 @@ const FOOTER_LINKS = [
 const prototypeVersions = computed<MenuRow[]>(() => {
   const isBottomDiscussionsPrototype = route.path === '/template-home-bottom-discussions'
   const prototypePath = isBottomDiscussionsPrototype ? route.path : '/template-home'
-  const versions = isBottomDiscussionsPrototype ? ['A', 'B', 'C', 'D'] as const : ['A', 'B'] as const
+  const versions = isBottomDiscussionsPrototype ? ['A', 'B', 'C', 'D'] as const : ['A', 'B', 'C'] as const
 
   return versions.map((version) => ({
     id: `template-home-version-${version}`,
@@ -77,6 +77,7 @@ const isVersionMenu = computed(
     route.path === '/template-home-bottom-discussions' ||
     route.query.version === 'A' ||
     route.query.version === 'B' ||
+    route.query.version === 'C' ||
     Boolean(slots['prototype-footer']),
 )
 const selectedPrototypeVersion = computed(() =>

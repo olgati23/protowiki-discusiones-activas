@@ -18,7 +18,7 @@ import { useConfig } from '@/composables/useConfig'
 import HomeActiveDiscussions from '../HomeActiveDiscussions.vue'
 import HomeActiveDiscussionsAboutDialog from '../HomeActiveDiscussionsAboutDialog.vue'
 import HomeActiveDiscussionsActions from '../HomeActiveDiscussionsActions.vue'
-import HomeModuleMenu from '../HomeModuleMenu.vue'
+import HomeContentMenu from '../HomeContentMenu.vue'
 import HomeReviewChanges from '../HomeReviewChanges.vue'
 import HomeSubpageHeader from '../HomeSubpageHeader.vue'
 import HomeSuggestedEdits from '../HomeSuggestedEdits.vue'
@@ -60,7 +60,7 @@ const MODULE_PAGES: Record<string, ModulePage> = {
 const route = useRoute()
 const router = useRouter()
 const { user } = useConfig()
-const isVersionB = computed(() => route.query.version === 'B')
+const showDiscussionActions = computed(() => route.query.version !== 'C')
 const activeDiscussions = ref<InstanceType<typeof HomeActiveDiscussions> | null>(null)
 const aboutDialogOpen = ref(false)
 const activeDiscussionFilterSummary = ref({ interests: 0, discussionTypes: 0 })
@@ -114,14 +114,15 @@ watch(moduleId, () => window.scrollTo(0, 0), { immediate: true })
   <ChromeWrapper :last-edited-notice="false" :show-footer="false">
     <template v-if="page" #header>
       <HomeSubpageHeader :title="page.title">
-        <template v-if="page.menu || (moduleId === 'active-discussions' && isVersionB)" #actions>
+        <template v-if="page.menu || (moduleId === 'active-discussions' && showDiscussionActions)" #actions>
           <HomeActiveDiscussionsActions
-            v-if="moduleId === 'active-discussions' && isVersionB"
+            v-if="moduleId === 'active-discussions' && showDiscussionActions"
             :menu="activeDiscussionFilterMenu"
+            :type-count="activeDiscussionFilterSummary.discussionTypes"
             @select="onFilterSelect"
             @about="openActiveDiscussionsAbout"
           />
-          <HomeModuleMenu v-else-if="page.menu" :menu="page.menu" />
+          <HomeContentMenu v-else-if="page.menu" :menu="page.menu" />
         </template>
       </HomeSubpageHeader>
     </template>

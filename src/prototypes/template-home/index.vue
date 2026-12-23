@@ -10,6 +10,7 @@ import { globalSkin } from '@/theme'
 import HomeActiveDiscussions from './HomeActiveDiscussions.vue'
 import HomeActiveDiscussionsAboutDialog from './HomeActiveDiscussionsAboutDialog.vue'
 import HomeActiveDiscussionsActions from './HomeActiveDiscussionsActions.vue'
+import HomeContentMenu from './HomeContentMenu.vue'
 import HomeDailyReads from './HomeDailyReads.vue'
 import HomeImpact from './HomeImpact.vue'
 import HomeMentor from './HomeMentor.vue'
@@ -41,7 +42,7 @@ definePage({
 
 const { pageTitle, user } = useConfig()
 const route = useRoute()
-const isVersionB = computed(() => route.query.version === 'B')
+const isVersionC = computed(() => route.query.version === 'C')
 const activeDiscussions = ref<InstanceType<typeof HomeActiveDiscussions> | null>(null)
 const aboutDialogOpen = ref(false)
 const activeDiscussionFilterSummary = ref({ interests: 0, discussionTypes: 0 })
@@ -109,8 +110,9 @@ function onMentorMenuSelect(value: string | number): void {
           <HomeSectionFrame id="active-discussions" title="Active discussions">
             <template #actions>
               <HomeActiveDiscussionsActions
-                v-if="isVersionB"
+                v-if="!isVersionC"
                 :menu="activeDiscussionFilterMenu"
+                :type-count="activeDiscussionFilterSummary.discussionTypes"
                 @select="onActiveDiscussionsMenuSelect"
                 @about="openActiveDiscussionsAbout"
               />
@@ -128,21 +130,21 @@ function onMentorMenuSelect(value: string | number): void {
 
           <HomeSectionFrame id="suggested-edits" title="Suggested edits">
             <template #actions>
-              <HomeModuleMenu :menu="SUGGESTED_EDITS_MENU" />
+              <HomeContentMenu :menu="SUGGESTED_EDITS_MENU" />
             </template>
             <HomeSuggestedEdits />
           </HomeSectionFrame>
 
           <HomeSectionFrame id="daily-reads" title="Daily reads">
             <template #actions>
-              <HomeModuleMenu :menu="DAILY_READS_MENU" />
+              <HomeContentMenu :menu="DAILY_READS_MENU" />
             </template>
             <HomeDailyReads />
           </HomeSectionFrame>
 
           <HomeSectionFrame v-if="showEditorModules" id="review-changes" title="Review changes">
             <template #actions>
-              <HomeModuleMenu :menu="REVIEW_CHANGES_MENU" />
+              <HomeContentMenu :menu="REVIEW_CHANGES_MENU" />
             </template>
             <HomeReviewChanges />
           </HomeSectionFrame>
